@@ -1,0 +1,6 @@
+@LagerAPI_HostAddress = http://localhost:5077
+
+GET {{LagerAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
