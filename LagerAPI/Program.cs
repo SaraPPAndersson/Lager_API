@@ -1,5 +1,7 @@
 using LagerAPI.Data;
 using LagerAPI.Models;
+using LagerAPI.Services;
+using LagerAPI.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +36,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// Våra egna tjänster
+builder.Services.AddScoped<IAuthService, AuthService>();
+
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -41,16 +46,26 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+
+// Omdirigering till https först, så att Swagger-sidan och OpenAPI-dokumentet ligger på samma adress
+// (annars blockerar webbläsaren hämtningen av /openapi/v1.json)
+app.UseHttpsRedirection();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    // Swagger UI på /swagger, läser det inbyggda OpenAPI-dokumentet
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "LagerAPI v1");
+        options.RoutePrefix = "swagger";
+    });
 
     // Fyll databasen med testdata (roller och påhittade artiklar), bara i Development
     using var scope = app.Services.CreateScope();
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
-
-app.UseHttpsRedirection();
 
 // Authentication först (vem är du?), sedan Authorization (får du?)
 app.UseAuthentication();

@@ -13,7 +13,55 @@ public static class DbSeeder
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
         await SeedRolesAsync(roleManager);
+        await SeedAdminAsync(services, context);
         await SeedProductsAsync(context);
+    }
+
+    // Skapar första Admin från user secrets (SeedAdmin:Email och SeedAdmin:Password).
+    // Saknas de hoppas det över, så lösenordet hamnar aldrig i koden.
+    private static async Task SeedAdminAsync(IServiceProvider services, AppDbContext context)
+    {
+        var config = services.GetRequiredService<IConfiguration>();
+        var userManager = services.GetRequiredService<UserManager<AppUser>>();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DbSeeder));
+
+        var email = config["SeedAdmin:Email"];
+        var password = config["SeedAdmin:Password"];
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            logger.LogWarning("SeedAdmin:Email/Password saknas i user secrets - ingen Admin skapades.");
+            return;
+        }
+
+        // Finns användaren redan gör vi inget
+        if (await userManager.FindByEmailAsync(email) is not null)
+        {
+            return;
+        }
+
+        var admin = new AppUser { UserName = email, Email = email, FullName = "Admin" };
+
+        // Transaktion: användaren och rollen sparas ihop, annars rollback
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        var createResult = await userManager.CreateAsync(admin, password);
+        if (!createResult.Succeeded)
+        {
+            logger.LogError("Kunde inte skapa Admin: {Errors}",
+                string.Join("; ", createResult.Errors.Select(e => e.Description)));
+            return;
+        }
+
+        var roleResult = await userManager.AddToRoleAsync(admin, "Admin");
+        if (!roleResult.Succeeded)
+        {
+            logger.LogError("Kunde inte ge Admin-rollen: {Errors}",
+                string.Join("; ", roleResult.Errors.Select(e => e.Description)));
+            return;
+        }
+
+        await transaction.CommitAsync();
     }
 
     // Skapar rollerna om de inte redan finns
