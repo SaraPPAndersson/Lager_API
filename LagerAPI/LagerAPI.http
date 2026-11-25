@@ -1,6 +1,88 @@
-@LagerAPI_HostAddress = http://localhost:5077
+@LagerAPI_HostAddress = https://localhost:7065
 
-GET {{LagerAPI_HostAddress}}/weatherforecast/
-Accept: application/json
+### OBS: skriv aldrig ditt riktiga lösenord i den här filen om du ska committa den.
+### Fyll i det bara tillfälligt, eller skicka inloggningen från Swagger i stället.
+
+### Logga in (cookien sparas och följer med nästa anrop)
+POST {{LagerAPI_HostAddress}}/Auth/login
+Content-Type: application/json
+
+{
+  "email": "din@epost.se",
+  "password": "FYLL_I_LOSENORD_HAR"
+}
 
 ###
+
+### Vem är jag?
+GET {{LagerAPI_HostAddress}}/Auth/me
+
+###
+
+### Logga ut
+POST {{LagerAPI_HostAddress}}/Auth/logout
+
+###
+
+### Skapa ny användare (bara Admin). Roll: "Admin" eller "Lagerpersonal"
+POST {{LagerAPI_HostAddress}}/Auth/register
+Content-Type: application/json
+
+{
+  "email": "personal@example.com",
+  "fullName": "Test Personal",
+  "password": "Losenord1!",
+  "role": "Lagerpersonal"
+}
+
+###
+
+### Lista alla artiklar
+GET {{LagerAPI_HostAddress}}/Products
+
+###
+
+### Sök artiklar på namn eller artikelnummer
+GET {{LagerAPI_HostAddress}}/Products?search=skruv
+
+###
+
+### Bara artiklar under minimisaldo
+GET {{LagerAPI_HostAddress}}/Products?lowStock=true
+
+###
+
+### Hämta en artikel
+GET {{LagerAPI_HostAddress}}/Products/1
+
+###
+
+### Skapa artikel (bara Admin)
+POST {{LagerAPI_HostAddress}}/Products
+Content-Type: application/json
+
+{
+  "sku": "TST-001",
+  "name": "Testartikel",
+  "description": "Bara för test",
+  "initialQuantity": 10,
+  "minimumStock": 3,
+  "location": "Hylla Z1"
+}
+
+###
+
+### Ändra artikel (bara Admin). Kopiera rowVersion från GET-svaret på artikeln.
+PUT {{LagerAPI_HostAddress}}/Products/1
+Content-Type: application/json
+
+{
+  "name": "Nytt namn",
+  "description": "Ny beskrivning",
+  "minimumStock": 5,
+  "location": "Hylla A1",
+  "rowVersion": "KOPIERA_FRAN_GET"
+}
+
+###
+
