@@ -72,6 +72,55 @@ Content-Type: application/json
 
 ###
 
+### Ta emot leverans (alla inloggade). Saldot ökar och historik sparas.
+POST {{LagerAPI_HostAddress}}/Deliveries
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 10,
+  "supplier": "Bygg AB"
+}
+
+###
+
+### Lista leveranser (valfritt: ?productId=1)
+GET {{LagerAPI_HostAddress}}/Deliveries
+
+###
+
+### Hämta en leverans
+GET {{LagerAPI_HostAddress}}/Deliveries/1
+
+###
+
+### Ta ut varor (alla inloggade). Saldot kan inte bli negativt.
+POST {{LagerAPI_HostAddress}}/Products/1/withdraw
+Content-Type: application/json
+
+{
+  "quantity": 3,
+  "comment": "Projekt X"
+}
+
+###
+
+### Justera saldo efter inventering (bara Admin). Ange det rätta saldot och en kommentar.
+POST {{LagerAPI_HostAddress}}/Products/1/adjust
+Content-Type: application/json
+
+{
+  "newQuantity": 100,
+  "comment": "Inventering"
+}
+
+###
+
+### Visa en artikels historik
+GET {{LagerAPI_HostAddress}}/Products/1/history
+
+###
+
 ### Ändra artikel (bara Admin). Kopiera rowVersion från GET-svaret på artikeln.
 PUT {{LagerAPI_HostAddress}}/Products/1
 Content-Type: application/json

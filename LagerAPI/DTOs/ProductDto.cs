@@ -17,4 +17,19 @@ public class ProductDto
 
     // Versionsstämpel. Skickas tillbaka vid ändring så vi upptäcker samtidiga ändringar.
     public byte[] RowVersion { get; set; } = [];
+
+    // Omvandlar modellen till DTO (används av flera tjänster)
+    public static ProductDto FromModel(Models.Product p) => new()
+    {
+        Id = p.Id,
+        Sku = p.Sku,
+        Name = p.Name,
+        Description = p.Description,
+        Quantity = p.Quantity,
+        MinimumStock = p.MinimumStock,
+        Location = p.Location,
+        CreatedAt = p.CreatedAt,
+        IsLowStock = p.Quantity < p.MinimumStock,
+        RowVersion = p.RowVersion
+    };
 }

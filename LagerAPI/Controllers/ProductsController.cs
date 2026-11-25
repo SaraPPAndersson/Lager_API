@@ -61,7 +61,7 @@ public class ProductsController : ControllerBase
         var result = await _productService.CreateAsync(dto, userId);
         if (!result.Succeeded)
         {
-            return ToErrorResponse(result);
+            return this.ToErrorResponse(result);
         }
 
         return CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value);
@@ -77,14 +77,6 @@ public class ProductsController : ControllerBase
     public async Task<ActionResult<ProductDto>> Update(int id, UpdateProductDto dto)
     {
         var result = await _productService.UpdateAsync(id, dto);
-        return result.Succeeded ? Ok(result.Value) : ToErrorResponse(result);
+        return result.Succeeded ? Ok(result.Value) : this.ToErrorResponse(result);
     }
-
-    // Översätter ett tjänstefel till rätt statuskod
-    private ActionResult ToErrorResponse<T>(ServiceResult<T> result) => result.Error switch
-    {
-        ServiceError.NotFound => NotFound(new { message = result.Message }),
-        ServiceError.Conflict => Conflict(new { message = result.Message }),
-        _ => BadRequest(new { message = result.Message })
-    };
 }

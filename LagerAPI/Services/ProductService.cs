@@ -120,17 +120,5 @@ public class ProductService : IProductService
     }
 
     // Omvandlar modellen till DTO
-    private static ProductDto ToDto(Product p) => new()
-    {
-        Id = p.Id,
-        Sku = p.Sku,
-        Name = p.Name,
-        Description = p.Description,
-        Quantity = p.Quantity,
-        MinimumStock = p.MinimumStock,
-        Location = p.Location,
-        CreatedAt = p.CreatedAt,
-        IsLowStock = p.Quantity < p.MinimumStock,
-        RowVersion = p.RowVersion
-    };
+    private static ProductDto ToDto(Product p) => ProductDto.FromModel(p);
 }
