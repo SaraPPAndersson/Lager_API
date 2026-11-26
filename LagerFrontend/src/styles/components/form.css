@@ -1,0 +1,29 @@
+/* Formulärfält */
+label,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+input {
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+input:focus {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+/* Kryssruta med text bredvid */
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}

@@ -1,32 +1,15 @@
-:root {
-  --bg: #f4f5f7;
-  --card: #fff;
-  --text: #1f2430;
-  --muted: #6b7280;
-  --border: #d9dce3;
-  --accent: #2563eb;
-  --error: #b91c1c;
-  font-family: system-ui, sans-serif;
-  color: var(--text);
-}
+/* Samlar all CSS. Ordningen spelar roll: grund först, sedan komponenter, layout och sidor. */
+@import './base/variables.css';
+@import './base/reset.css';
+@import './base/typography.css';
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161b;
-    --card: #1e2128;
-    --text: #e8eaee;
-    --muted: #9aa1ae;
-    --border: #343944;
-    --accent: #5b8def;
-    --error: #f87171;
-  }
-}
+@import './components/button.css';
+@import './components/form.css';
+@import './components/card.css';
+@import './components/table.css';
+@import './components/badge.css';
 
-* {
-  box-sizing: border-box;
-}
+@import './layout/layout.css';
 
-body {
-  margin: 0;
-  background: var(--bg);
-}
+@import './pages/login.css';
+@import './pages/products.css';

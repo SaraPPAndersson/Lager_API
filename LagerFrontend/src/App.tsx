@@ -1,7 +1,6 @@
-import { useAuth } from './context/auth'
+import { useAuth } from './auth/useAuth'
 import LoginPage from './pages/LoginPage'
 import ProductsPage from './pages/ProductsPage'
-import './styles/App.css'
 
 export default function App() {
   const { user, loading, signOut } = useAuth()

@@ -1,0 +1,9 @@
+/* Grundregler för hela sidan */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}

@@ -1,4 +1,4 @@
-import type { UserInfo } from '../types/user'
+import type { UserInfo } from '../models/user'
 import { ApiError, request } from './client'
 
 export async function login(email: string, password: string): Promise<void> {

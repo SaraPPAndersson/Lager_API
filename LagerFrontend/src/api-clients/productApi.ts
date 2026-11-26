@@ -1,4 +1,4 @@
-import type { Product } from '../types/product'
+import type { Product } from '../models/product'
 import { ApiError, request } from './client'
 
 // Hämtar artiklar. search filtrerar på namn/artikelnummer, lowStock visar bara de under minimisaldo.

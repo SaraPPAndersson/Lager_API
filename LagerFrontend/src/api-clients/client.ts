@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL as string
+// Tom sträng = samma adress som sidan (i utveckling går det via Vites proxy)
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
 // Fel från API:et, med statuskod och ett meddelande som går att visa för användaren
 export class ApiError extends Error {

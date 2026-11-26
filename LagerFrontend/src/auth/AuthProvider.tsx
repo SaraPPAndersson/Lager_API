@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import * as api from '../api/authApi'
-import { AuthContext } from './auth'
-import type { UserInfo } from '../types/user'
+import * as api from '../api-clients/authApi'
+import { ApiError } from '../api-clients/client'
+import { AuthContext } from './useAuth'
+import type { UserInfo } from '../models/user'
 
 // Håller reda på vem som är inloggad åt hela appen
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -20,7 +21,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     await api.login(email, password)
-    setUser(await api.getMe())
+    const me = await api.getMe()
+
+    // Inloggningen lyckades men kakan följde inte med: visa ett fel i stället för att inget händer
+    if (!me) {
+      throw new ApiError(
+        0,
+        'Inloggningen lyckades, men webbläsaren sparade inte inloggningskakan. Kontrollera att anropen går via samma adress som sidan.',
+      )
+    }
+    setUser(me)
   }, [])
 
   const signOut = useCallback(async () => {
