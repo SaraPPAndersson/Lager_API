@@ -13,6 +13,7 @@ Users log in with cookie-based ASP.NET Core Identity, and there are two roles: *
 - Every stock change and its history row are saved in one transaction
 - Optimistic concurrency: two people changing the same product at once cannot overwrite each other
 - Swagger UI in Development
+- CORS with credentials, so a separate frontend (for example React) can use the login cookie
 - Seed data (fake products and an admin user) in Development only
 
 ## Requirements
@@ -104,4 +105,4 @@ LagerAPI/
 ## Notes
 
 - There is no test project yet.
-- CORS is not configured yet, so a browser frontend on another origin cannot call the API for now.
+- CORS is enabled for the origins listed in `Cors:AllowedOrigins` (`appsettings.Development.json` allows `http://localhost:5173`, the default Vite address). Credentials are allowed so the login cookie works: use `credentials: "include"` in `fetch` (or `withCredentials: true` in axios). For production, add the real frontend origin to `Cors:AllowedOrigins`; if the frontend and API are on different sites, the cookie also needs `SameSite=None; Secure`.

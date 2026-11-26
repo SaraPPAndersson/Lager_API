@@ -41,6 +41,18 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IStockService, StockService>();
 
+// CORS: vilka frontend-adresser som får anropa API:et läses från konfigurationen (Cors:AllowedOrigins).
+// AllowCredentials krävs för att webbläsaren ska skicka med inloggningskakan, och då måste adresserna vara uttryckliga.
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials());
+});
+
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -68,6 +80,9 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
+
+// CORS före inloggningen, så att förfrågningar från frontenden (och preflight) släpps igenom
+app.UseCors("Frontend");
 
 // Authentication först (vem är du?), sedan Authorization (får du?)
 app.UseAuthentication();
