@@ -1,0 +1,17 @@
+/* Artikelsidan: sök och filter ovanför tabellen */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.toolbar input[type='search'] {
+  flex: 1 1 260px;
+}
+
+/* Rad med lågt saldo får svagt röd bakgrund */
+tr.low {
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+}

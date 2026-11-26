@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ApiError } from '../api/client'
-import { getProducts } from '../api/productApi'
-import { useAuth } from '../context/auth'
-import type { Product } from '../types/product'
+import { ApiError } from '../api-clients/client'
+import { getProducts } from '../api-clients/productApi'
+import { useAuth } from '../auth/useAuth'
+import type { Product } from '../models/product'
 
 export default function ProductsPage() {
   const { signOut } = useAuth()

@@ -62,6 +62,24 @@ dotnet run --project LagerAPI --launch-profile https
 On startup in Development the app creates the roles, the admin user from your secrets and eight fictional products.
 Nothing is seeded outside Development.
 
+## Frontend
+
+The React + TypeScript frontend (Vite) lives in `LagerFrontend/`. It currently has a login page and a product list with search and a low-stock filter.
+
+```powershell
+cd LagerFrontend
+npm install
+npm run dev
+```
+
+Start the API first (see above), then open `http://localhost:5173`.
+
+**Dev proxy:** in development the browser only talks to the Vite server. `vite.config.ts` forwards `/Auth`, `/Products` and `/Deliveries` to the API (`https://localhost:7065` by default, change it with the `VITE_API_TARGET` environment variable).
+This keeps everything on one origin, which is needed for the login cookie: the cookie is not sent between `http://localhost:5173` and `https://localhost:7065`, because browsers treat different protocols as different sites.
+Restart `npm run dev` after changing `vite.config.ts`.
+
+For a production build, set `VITE_API_URL` to the real API address and add the frontend origin to `Cors:AllowedOrigins`.
+
 ## Endpoints
 
 | Method | Route | Access | Description |
@@ -100,6 +118,13 @@ LagerAPI/
   Data/          AppDbContext, migrations and seeding
   Models/        Product, Delivery, HistoryEntry, AppUser
   DTOs/          Request and response objects
+
+LagerFrontend/src/
+  api-clients/   Calls to the backend
+  auth/          Login state (AuthProvider and useAuth)
+  models/        TypeScript types for the data
+  pages/         Whole pages (login, products)
+  styles/        CSS split into base, components, layout and pages
 ```
 
 ## Notes
