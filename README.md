@@ -1,0 +1,107 @@
+# LagerAPI
+
+A warehouse inventory REST API built with ASP.NET Core (.NET 10), EF Core and SQL Server.
+Users log in with cookie-based ASP.NET Core Identity, and there are two roles: **Admin** and **Lagerpersonal** (warehouse staff).
+
+## Features
+
+- Cookie login/logout with ASP.NET Core Identity (no JWT)
+- Role-based access: `Admin` and `Lagerpersonal`
+- Products (articles) with SKU, minimum stock and storage location
+- Deliveries, withdrawals and manual stock adjustments
+- Full stock history per product, filterable by date range
+- Every stock change and its history row are saved in one transaction
+- Optimistic concurrency: two people changing the same product at once cannot overwrite each other
+- Swagger UI in Development
+- Seed data (fake products and an admin user) in Development only
+
+## Requirements
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- SQL Server (a default local instance is assumed in the examples)
+- The EF Core CLI tool: `dotnet tool install --global dotnet-ef`
+
+## Getting started
+
+Run all commands from the repository root unless stated otherwise.
+
+### 1. Configure user secrets
+
+Secrets are never stored in the code or in `appsettings.json`. Set them with
+[user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) from the `LagerAPI` project folder:
+
+```powershell
+cd LagerAPI
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<your connection string>"
+dotnet user-secrets set "SeedAdmin:Email" "<admin email>"
+dotnet user-secrets set "SeedAdmin:Password" "<admin password>"
+cd ..
+```
+
+Example connection string for a local default instance:
+`Server=localhost;Database=LagerApiDev;Trusted_Connection=True;TrustServerCertificate=True`
+
+The admin password must meet the Identity rules (at least one digit, one uppercase and one lowercase letter, and one special character).
+
+### 2. Create the database
+
+```powershell
+dotnet ef database update --project LagerAPI
+```
+
+### 3. Run the API
+
+```powershell
+dotnet run --project LagerAPI --launch-profile https
+```
+
+- Swagger UI: `https://localhost:7065/swagger`
+- OpenAPI document (Development only): `https://localhost:7065/openapi/v1.json`
+
+On startup in Development the app creates the roles, the admin user from your secrets and eight fictional products.
+Nothing is seeded outside Development.
+
+## Endpoints
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| POST | `/Auth/login` | Anyone | Log in (sets the auth cookie) |
+| POST | `/Auth/logout` | Logged in | Log out |
+| GET | `/Auth/me` | Logged in | Current user and roles |
+| POST | `/Auth/register` | Admin | Create a new user with a role |
+| GET | `/Products` | Logged in | List products (`?search=` and `?lowStock=true`) |
+| GET | `/Products/{id}` | Logged in | Get one product |
+| POST | `/Products` | Admin | Create a product |
+| PUT | `/Products/{id}` | Admin | Update a product (needs `rowVersion`) |
+| GET | `/Deliveries` | Logged in | List deliveries (`?productId=`) |
+| GET | `/Deliveries/{id}` | Logged in | Get one delivery |
+| POST | `/Deliveries` | Logged in | Receive a delivery (stock goes up) |
+| POST | `/Products/{id}/withdraw` | Logged in | Withdraw items (stock can never go below 0) |
+| POST | `/Products/{id}/adjust` | Admin | Correct stock after an inventory count |
+| GET | `/Products/{id}/history` | Logged in | Stock history, newest first (`?from=` and `?to=`) |
+
+The history filter takes dates as `yyyy-MM-dd`. Both days are included, and you can use only `from`, only `to`, or both.
+Days are counted in UTC. If `from` is after `to` the API returns `400`.
+
+`LagerAPI/LagerAPI.http` contains ready-made example requests.
+
+## Transactions and concurrency
+
+- Each stock change (delivery, withdrawal, adjustment, product creation) saves the new quantity and its history row with a single `SaveChanges`, which EF Core runs in one database transaction. If anything fails, everything is rolled back.
+- `Product` has a `RowVersion` (`[Timestamp]`). If someone else changed the product after you read it, the save is rejected with `409 Conflict` and nothing is saved. Read the product again and retry.
+
+## Project structure
+
+```
+LagerAPI/
+  Controllers/   HTTP endpoints
+  Services/      Business logic (with Interfaces/)
+  Data/          AppDbContext, migrations and seeding
+  Models/        Product, Delivery, HistoryEntry, AppUser
+  DTOs/          Request and response objects
+```
+
+## Notes
+
+- There is no test project yet.
+- CORS is not configured yet, so a browser frontend on another origin cannot call the API for now.
