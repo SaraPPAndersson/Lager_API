@@ -1,5 +1,6 @@
 import { useAuth } from './context/auth'
 import LoginPage from './pages/LoginPage'
+import ProductsPage from './pages/ProductsPage'
 import './styles/App.css'
 
 export default function App() {
@@ -10,14 +11,23 @@ export default function App() {
   // Inte inloggad: visa inloggningssidan
   if (!user) return <LoginPage />
 
-  // Inloggad: platshållare tills artikelsidan finns
+  // Inloggad: toppfält med namn och utloggning, sedan artikelsidan
   return (
-    <main className="center">
-      <div className="card">
-        <h1>Hej, {user.fullName || user.email}!</h1>
-        <p className="muted">Roll: {user.roles.join(', ')}</p>
-        <button onClick={signOut}>Logga ut</button>
-      </div>
-    </main>
+    <div className="app">
+      <header className="topbar">
+        <strong>LagerAPI</strong>
+        <div className="user">
+          <span className="muted">
+            {user.fullName || user.email} ({user.roles.join(', ')})
+          </span>
+          <button className="secondary" onClick={signOut}>
+            Logga ut
+          </button>
+        </div>
+      </header>
+      <main className="page">
+        <ProductsPage />
+      </main>
+    </div>
   )
 }

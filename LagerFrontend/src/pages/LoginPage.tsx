@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useAuth } from '../context/auth'
-import { ApiError } from '../api/authApi'
+import { ApiError } from '../api/client'
 
 export default function LoginPage() {
   const { signIn } = useAuth()
