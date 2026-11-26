@@ -121,6 +121,11 @@ GET {{LagerAPI_HostAddress}}/Products/1/history
 
 ###
 
+### Historik filtrerad på datum (båda dagarna räknas med, du kan använda bara from eller bara to)
+GET {{LagerAPI_HostAddress}}/Products/1/history?from=2026-11-01&to=2026-11-30
+
+###
+
 ### Ändra artikel (bara Admin). Kopiera rowVersion från GET-svaret på artikeln.
 PUT {{LagerAPI_HostAddress}}/Products/1
 Content-Type: application/json

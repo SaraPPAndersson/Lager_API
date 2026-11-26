@@ -54,14 +54,17 @@ public class StockController : ControllerBase
         return result.Succeeded ? Ok(result.Value) : this.ToErrorResponse(result);
     }
 
-    // GET /Products/5/history
+    // GET /Products/5/history?from=2026-11-01&to=2026-11-30
     [HttpGet("history")]
     [EndpointSummary("Visa artikelns historik")]
     [EndpointDescription("Returnerar alla saldoändringar för en artikel, nyast först: upplagd, leveranser, uttag och " +
-                         "justeringar, med saldo efter ändringen och vem som gjorde den. Alla inloggade får använda den.")]
-    public async Task<ActionResult<IReadOnlyList<HistoryEntryDto>>> GetHistory(int productId)
+                         "justeringar, med saldo efter ändringen och vem som gjorde den. Alla inloggade får använda den. " +
+                         "Filtrera med from och to (datum, formatet åååå-mm-dd). Båda dagarna räknas med, och du kan " +
+                         "använda en av dem eller båda. Dagarna räknas i UTC.")]
+    public async Task<ActionResult<IReadOnlyList<HistoryEntryDto>>> GetHistory(
+        int productId, DateOnly? from, DateOnly? to)
     {
-        var result = await _stockService.GetHistoryAsync(productId);
+        var result = await _stockService.GetHistoryAsync(productId, from, to);
         return result.Succeeded ? Ok(result.Value) : this.ToErrorResponse(result);
     }
 }

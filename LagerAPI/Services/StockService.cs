@@ -151,16 +151,39 @@ public class StockService : IStockService
         return ServiceResult<ProductDto>.Ok(ProductDto.FromModel(product));
     }
 
-    public async Task<ServiceResult<IReadOnlyList<HistoryEntryDto>>> GetHistoryAsync(int productId)
+    public async Task<ServiceResult<IReadOnlyList<HistoryEntryDto>>> GetHistoryAsync(
+        int productId, DateOnly? from, DateOnly? to)
     {
+        if (from is not null && to is not null && from > to)
+        {
+            return ServiceResult<IReadOnlyList<HistoryEntryDto>>.Invalid(
+                "Från-datum får inte vara efter till-datum.");
+        }
+
         if (!await _context.Products.AnyAsync(p => p.Id == productId))
         {
             return ServiceResult<IReadOnlyList<HistoryEntryDto>>.NotFound("Artikeln finns inte.");
         }
 
-        var rows = await _context.HistoryEntries
+        var query = _context.HistoryEntries
             .AsNoTracking()
-            .Where(h => h.ProductId == productId)
+            .Where(h => h.ProductId == productId);
+
+        // Från och med from, klockan 00:00 (UTC, som tiderna sparas i)
+        if (from is not null)
+        {
+            var fromUtc = from.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(h => h.Timestamp >= fromUtc);
+        }
+
+        // Till och med to: vi tar allt som är tidigare än midnatt DAGEN EFTER, så hela dagen räknas med
+        if (to is not null && to < DateOnly.MaxValue)
+        {
+            var toExclusiveUtc = to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(h => h.Timestamp < toExclusiveUtc);
+        }
+
+        var rows = await query
             .OrderByDescending(h => h.Timestamp)
             .ThenByDescending(h => h.Id)
             .Select(h => new
