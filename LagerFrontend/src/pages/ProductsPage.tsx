@@ -3,24 +3,29 @@ import { ApiError } from '../api-clients/client'
 import { getProducts } from '../api-clients/productApi'
 import { useAuth } from '../auth/useAuth'
 import HistoryDialog from '../components/HistoryDialog'
+import ProductFormDialog from '../components/ProductFormDialog'
 import StockDialog from '../components/StockDialog'
-import type { StockMode, StockResult } from '../components/StockDialog'
+import type { StockMode } from '../components/StockDialog'
+import type { ActionResult } from '../models/actionResult'
 import type { Product } from '../models/product'
 
 export default function ProductsPage() {
-  const { signOut } = useAuth()
+  const { user, signOut } = useAuth()
+  // Bara Admin ser knapparna för att skapa/ändra artiklar och justera saldo
+  const isAdmin = user?.roles.includes('Admin') ?? false
+
   const [products, setProducts] = useState<Product[]>([])
   const [search, setSearch] = useState('')
   const [lowStock, setLowStock] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Vilken ruta (ta ut / ta emot) som är öppen, och för vilken artikel
+  // Vilken ruta som är öppen: ta ut / ta emot / justera, artikelformulär eller historik
   const [dialog, setDialog] = useState<{ mode: StockMode; product: Product } | null>(null)
-  // Artikeln vars historik visas just nu
+  const [productForm, setProductForm] = useState<{ mode: 'create' | 'edit'; product?: Product } | null>(null)
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null)
   // Meddelande efter en lyckad (eller misslyckad) åtgärd
-  const [notice, setNotice] = useState<StockResult | null>(null)
+  const [notice, setNotice] = useState<ActionResult | null>(null)
   // Höjs för att hämta om listan efter en ändring
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -29,8 +34,15 @@ export default function ProductsPage() {
     setDialog({ mode, product })
   }
 
-  function handleFinished(result: StockResult) {
+  function openProductForm(mode: 'create' | 'edit', product?: Product) {
+    setNotice(null)
+    setProductForm({ mode, product })
+  }
+
+  // Efter en åtgärd: stäng rutorna, visa meddelandet och hämta om listan
+  function handleFinished(result: ActionResult) {
     setDialog(null)
+    setProductForm(null)
     setNotice(result)
     setReloadKey((key) => key + 1)
   }
@@ -87,6 +99,7 @@ export default function ProductsPage() {
           />
           Bara lågt saldo
         </label>
+        {isAdmin && <button onClick={() => openProductForm('create')}>Ny artikel</button>}
       </div>
 
       {notice && (
@@ -153,6 +166,22 @@ export default function ProductsPage() {
                       >
                         Historik
                       </button>
+                      {isAdmin && (
+                        <>
+                          <button
+                            className="small secondary"
+                            onClick={() => openDialog('adjust', p)}
+                          >
+                            Justera
+                          </button>
+                          <button
+                            className="small secondary"
+                            onClick={() => openProductForm('edit', p)}
+                          >
+                            Ändra
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -169,6 +198,16 @@ export default function ProductsPage() {
           mode={dialog.mode}
           product={dialog.product}
           onClose={() => setDialog(null)}
+          onFinished={handleFinished}
+        />
+      )}
+
+      {productForm && (
+        <ProductFormDialog
+          key={`${productForm.mode}-${productForm.product?.id ?? 'ny'}`}
+          mode={productForm.mode}
+          product={productForm.product}
+          onClose={() => setProductForm(null)}
           onFinished={handleFinished}
         />
       )}
