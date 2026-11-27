@@ -35,3 +35,15 @@ label.check {
   align-items: center;
   gap: 8px;
 }
+
+/* Fält med knappar bredvid, till exempel "Ny kategori" under rullistan */
+.inline-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.inline-add input {
+  flex: 1 1 160px;
+}

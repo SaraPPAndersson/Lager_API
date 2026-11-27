@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LagerAPI.Controllers;
 
-// Alla inloggade får se kategorierna (används för filter och i artikelformulär)
+// Alla inloggade får se kategorierna (används för filter och i artikelformulär). Bara Admin får skapa nya.
 [ApiController]
 [Route("[controller]")]
 [Authorize]
@@ -26,5 +26,19 @@ public class CategoriesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll()
     {
         return Ok(await _categoryService.GetAllAsync());
+    }
+
+    // POST /Categories (Admin)
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    [EndpointSummary("Skapa kategori (Admin)")]
+    [EndpointDescription("Skapar en ny kategori. Bara Admin får göra detta. Namnet måste vara unikt, och stora " +
+                         "och små bokstäver spelar ingen roll. Finns namnet redan får du 409.")]
+    public async Task<ActionResult<CategoryDto>> Create(CreateCategoryDto dto)
+    {
+        var result = await _categoryService.CreateAsync(dto);
+        return result.Succeeded
+            ? StatusCode(StatusCodes.Status201Created, result.Value)
+            : this.ToErrorResponse(result);
     }
 }
