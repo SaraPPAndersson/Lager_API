@@ -83,7 +83,7 @@ public class StockService : IStockService
 
     public async Task<ServiceResult<ProductDto>> WithdrawAsync(int productId, WithdrawDto dto, string userId)
     {
-        var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == productId);
+        var product = await _context.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == productId);
         if (product is null)
         {
             return ServiceResult<ProductDto>.NotFound("Artikeln finns inte.");
@@ -118,7 +118,7 @@ public class StockService : IStockService
 
     public async Task<ServiceResult<ProductDto>> AdjustAsync(int productId, AdjustDto dto, string userId)
     {
-        var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == productId);
+        var product = await _context.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == productId);
         if (product is null)
         {
             return ServiceResult<ProductDto>.NotFound("Artikeln finns inte.");

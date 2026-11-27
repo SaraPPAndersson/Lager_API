@@ -10,10 +10,12 @@ export default defineConfig({
   server: {
     // Proxy: webbläsaren pratar bara med Vite (samma origin), och Vite skickar vidare till API:et.
     // Då följer inloggningskakan med, även om Vite kör på http och API:et på https.
+    // Lägg till en rad här när API:et får en ny väg (annars svarar Vite med sin egen sida).
     proxy: {
       '/Auth': { target: apiTarget, secure: false },
       '/Products': { target: apiTarget, secure: false },
       '/Deliveries': { target: apiTarget, secure: false },
+      '/Categories': { target: apiTarget, secure: false },
     },
   },
 })

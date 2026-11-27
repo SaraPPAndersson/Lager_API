@@ -17,6 +17,9 @@ public class UpdateProductDto
     [MaxLength(50)]
     public string? Location { get; set; }
 
+    // Kategori (valfri). Null tar bort kategorin från artikeln.
+    public int? CategoryId { get; set; }
+
     // Versionen du hämtade artikeln med. Är den gammal har någon annan hunnit ändra (409).
     // MinLength(1) så att en tom/saknad version ger 400 och inte tolkas som "ändrad av någon annan"
     [Required, MinLength(1)]

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getCategories } from '../api-clients/categoryApi'
 import { ApiError } from '../api-clients/client'
 import { getProducts } from '../api-clients/productApi'
 import { useAuth } from '../auth/useAuth'
@@ -7,6 +8,7 @@ import ProductFormDialog from '../components/ProductFormDialog'
 import StockDialog from '../components/StockDialog'
 import type { StockMode } from '../components/StockDialog'
 import type { ActionResult } from '../models/actionResult'
+import type { Category } from '../models/category'
 import type { Product } from '../models/product'
 
 export default function ProductsPage() {
@@ -17,6 +19,9 @@ export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [search, setSearch] = useState('')
   const [lowStock, setLowStock] = useState(false)
+  // Vald kategori i filtret som text ('' = alla kategorier)
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -47,13 +52,21 @@ export default function ProductsPage() {
     setReloadKey((key) => key + 1)
   }
 
+  // Hämtar kategorierna en gång när sidan visas (till filtret och artikelformuläret).
+  // Misslyckas det visas bara inget kategorifilter, resten av sidan fungerar ändå.
+  useEffect(() => {
+    getCategories()
+      .then(setCategories)
+      .catch(() => setCategories([]))
+  }, [])
+
   // Hämtar om listan när sökning eller filter ändras. Väntar 300 ms så vi inte anropar API:et för varje tangent.
   useEffect(() => {
     let cancelled = false
 
     const timer = setTimeout(() => {
       setLoading(true)
-      getProducts(search, lowStock)
+      getProducts(search, lowStock, categoryFilter === '' ? null : Number(categoryFilter))
         .then((data) => {
           if (cancelled) return
           setProducts(data)
@@ -78,7 +91,7 @@ export default function ProductsPage() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [search, lowStock, reloadKey, signOut])
+  }, [search, lowStock, categoryFilter, reloadKey, signOut])
 
   return (
     <section>
@@ -91,6 +104,20 @@ export default function ProductsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        {categories.length > 0 && (
+          <select
+            aria-label="Kategori"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="">Alla kategorier</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
         <label className="check">
           <input
             type="checkbox"
@@ -127,6 +154,7 @@ export default function ProductsPage() {
               <tr>
                 <th>Artikelnr</th>
                 <th>Namn</th>
+                <th>Kategori</th>
                 <th className="num">Saldo</th>
                 <th className="num">Minimum</th>
                 <th>Plats</th>
@@ -141,6 +169,7 @@ export default function ProductsPage() {
                     {p.name}
                     {p.isLowStock && <span className="badge">Lågt saldo</span>}
                   </td>
+                  <td>{p.categoryName ?? '–'}</td>
                   <td className="num">{p.quantity}</td>
                   <td className="num">{p.minimumStock}</td>
                   <td>{p.location ?? '–'}</td>
@@ -207,6 +236,7 @@ export default function ProductsPage() {
           key={`${productForm.mode}-${productForm.product?.id ?? 'ny'}`}
           mode={productForm.mode}
           product={productForm.product}
+          categories={categories}
           onClose={() => setProductForm(null)}
           onFinished={handleFinished}
         />

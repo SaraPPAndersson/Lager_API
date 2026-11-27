@@ -27,6 +27,10 @@ public class Product
     [MaxLength(50)]
     public string? Location { get; set; }
 
+    // Kategori (valfri). Null = artikeln har ingen kategori.
+    public int? CategoryId { get; set; }
+    public Category? Category { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Uppdateras automatiskt av SQL Server vid varje ändring.

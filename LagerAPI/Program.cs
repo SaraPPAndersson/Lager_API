@@ -40,6 +40,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IStockService, StockService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 // CORS: vilka frontend-adresser som får anropa API:et läses från konfigurationen (Cors:AllowedOrigins).
 // AllowCredentials krävs för att webbläsaren ska skicka med inloggningskakan, och då måste adresserna vara uttryckliga.

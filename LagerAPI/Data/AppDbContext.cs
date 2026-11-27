@@ -14,6 +14,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
     // Våra egna tabeller
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Category> Categories => Set<Category>();
     public DbSet<Delivery> Deliveries => Set<Delivery>();
     public DbSet<HistoryEntry> HistoryEntries => Set<HistoryEntry>();
 
@@ -26,6 +27,18 @@ public class AppDbContext : IdentityDbContext<AppUser>
         builder.Entity<Product>()
             .HasIndex(p => p.Sku)
             .IsUnique();
+
+        // Kategorinamnet måste vara unikt
+        builder.Entity<Category>()
+            .HasIndex(c => c.Name)
+            .IsUnique();
+
+        // Restrict = man kan inte radera en kategori som har artiklar
+        builder.Entity<Product>()
+            .HasOne(p => p.Category)
+            .WithMany(c => c.Products)
+            .HasForeignKey(p => p.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Restrict = man kan inte radera en produkt som har leveranser/historik.
         // Det skyddar historiken och undviker flera kaskadvägar i SQL Server.

@@ -1,11 +1,17 @@
 import type { Product } from '../models/product'
 import { ApiError, request, sendJson } from './client'
 
-// Hämtar artiklar. search filtrerar på namn/artikelnummer, lowStock visar bara de under minimisaldo.
-export async function getProducts(search: string, lowStock: boolean): Promise<Product[]> {
+// Hämtar artiklar. search filtrerar på namn/artikelnummer, lowStock visar bara de under minimisaldo,
+// och categoryId visar bara artiklar i den kategorin (null = alla kategorier).
+export async function getProducts(
+  search: string,
+  lowStock: boolean,
+  categoryId: number | null,
+): Promise<Product[]> {
   const params = new URLSearchParams()
   if (search.trim()) params.set('search', search.trim())
   if (lowStock) params.set('lowStock', 'true')
+  if (categoryId !== null) params.set('categoryId', String(categoryId))
 
   const query = params.toString()
   const response = await request(`/Products${query ? `?${query}` : ''}`)
@@ -26,6 +32,7 @@ export interface NewProduct {
   initialQuantity: number
   minimumStock: number
   location: string
+  categoryId: number | null
 }
 
 // Skapar en artikel med startsaldo. API:et sparar artikeln och en historikrad i en transaktion.
@@ -50,6 +57,7 @@ export interface ProductChanges {
   description: string
   minimumStock: number
   location: string
+  categoryId: number | null
 }
 
 // Ändrar en artikel. rowVersion är versionen vi hämtade, och är den gammal svarar API:et 409.
