@@ -4,18 +4,20 @@ label,
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 0.9rem;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 input,
 textarea,
 select {
-  padding: 10px 12px;
+  padding: 12px;
   font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
 }
 
 textarea {
@@ -34,6 +36,8 @@ label.check {
   flex-direction: row;
   align-items: center;
   gap: 8px;
+  font-size: 14px;
+  color: var(--text);
 }
 
 /* Fält med knappar bredvid, till exempel "Ny kategori" under rullistan */

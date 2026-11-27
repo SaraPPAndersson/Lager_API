@@ -6,6 +6,8 @@
 @import './components/button.css';
 @import './components/form.css';
 @import './components/card.css';
+@import './components/alert.css';
+@import './components/brand.css';
 @import './components/table.css';
 @import './components/badge.css';
 @import './components/dialog.css';

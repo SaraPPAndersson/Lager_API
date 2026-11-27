@@ -6,4 +6,13 @@
 body {
   margin: 0;
   background: var(--bg);
+  font-size: 14px;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:hover {
+  color: var(--accent-hover);
 }

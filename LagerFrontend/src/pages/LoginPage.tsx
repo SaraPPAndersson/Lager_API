@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { ApiError } from '../api-clients/client'
+import Brand from '../components/Brand'
 import PasswordInput from '../components/PasswordInput'
 
 export default function LoginPage() {
@@ -26,40 +27,48 @@ export default function LoginPage() {
 
   return (
     <main className="login">
-      <form className="card" onSubmit={handleSubmit}>
-        <h1>LagerAPI</h1>
-        <p className="muted">Logga in för att hantera lagret</p>
+      <div className="login-inner">
+        <Brand size="large" />
 
-        <label>
-          E-post
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="username"
-            required
-            autoFocus
+        <form className="card" onSubmit={handleSubmit}>
+          <h1>Logga in</h1>
+
+          <label>
+            E-post
+            <input
+              type="email"
+              placeholder="namn@exempel.se"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              required
+              autoFocus
+            />
+          </label>
+
+          <PasswordInput
+            id="password"
+            label="Lösenord"
+            value={password}
+            onChange={setPassword}
+            autoComplete="current-password"
           />
-        </label>
 
-        <PasswordInput
-          id="password"
-          label="Lösenord"
-          value={password}
-          onChange={setPassword}
-          autoComplete="current-password"
-        />
+          {error && (
+            <div className="alert" role="alert">
+              {error}
+            </div>
+          )}
 
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Loggar in...' : 'Logga in'}
+          </button>
+        </form>
 
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Loggar in...' : 'Logga in'}
-        </button>
-      </form>
+        <p className="login-note">
+          Inloggning med ASP.NET Core Identity. Konton skapas av en Admin.
+        </p>
+      </div>
     </main>
   )
 }
