@@ -10,6 +10,11 @@ public class ProductDto
     public int Quantity { get; set; }
     public int MinimumStock { get; set; }
     public string? Location { get; set; }
+
+    // Kategori (null om artikeln saknar kategori)
+    public int? CategoryId { get; set; }
+    public string? CategoryName { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     // True när saldot är under minimisaldot (bör beställas)
@@ -28,6 +33,8 @@ public class ProductDto
         Quantity = p.Quantity,
         MinimumStock = p.MinimumStock,
         Location = p.Location,
+        CategoryId = p.CategoryId,
+        CategoryName = p.Category?.Name,
         CreatedAt = p.CreatedAt,
         IsLowStock = p.Quantity < p.MinimumStock,
         RowVersion = p.RowVersion

@@ -7,6 +7,9 @@ export interface Product {
   quantity: number
   minimumStock: number
   location: string | null
+  // Kategori (null om artikeln saknar kategori)
+  categoryId: number | null
+  categoryName: string | null
   createdAt: string
   // True när saldot är under minimisaldot
   isLowStock: boolean

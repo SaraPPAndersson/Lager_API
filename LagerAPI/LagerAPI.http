@@ -52,6 +52,16 @@ GET {{LagerAPI_HostAddress}}/Products?lowStock=true
 
 ###
 
+### Lista kategorier (använd id som categoryId)
+GET {{LagerAPI_HostAddress}}/Categories
+
+###
+
+### Bara artiklar i en kategori (kan kombineras med search och lowStock)
+GET {{LagerAPI_HostAddress}}/Products?categoryId=1
+
+###
+
 ### Hämta en artikel
 GET {{LagerAPI_HostAddress}}/Products/1
 
@@ -67,7 +77,8 @@ Content-Type: application/json
   "description": "Bara för test",
   "initialQuantity": 10,
   "minimumStock": 3,
-  "location": "Hylla Z1"
+  "location": "Hylla Z1",
+  "categoryId": 1
 }
 
 ###
@@ -135,6 +146,7 @@ Content-Type: application/json
   "description": "Ny beskrivning",
   "minimumStock": 5,
   "location": "Hylla A1",
+  "categoryId": 1,
   "rowVersion": "KOPIERA_FRAN_GET"
 }
 

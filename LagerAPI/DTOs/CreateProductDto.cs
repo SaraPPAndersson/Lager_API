@@ -23,4 +23,7 @@ public class CreateProductDto
 
     [MaxLength(50)]
     public string? Location { get; set; }
+
+    // Kategori (valfri). Måste finnas om den anges.
+    public int? CategoryId { get; set; }
 }

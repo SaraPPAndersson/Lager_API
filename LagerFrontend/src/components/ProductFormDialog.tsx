@@ -4,18 +4,27 @@ import { ApiError } from '../api-clients/client'
 import { createProduct, updateProduct } from '../api-clients/productApi'
 import { useAuth } from '../auth/useAuth'
 import type { ActionResult } from '../models/actionResult'
+import type { Category } from '../models/category'
 import type { Product } from '../models/product'
 
 interface Props {
   // create = ny artikel, edit = ändra en befintlig (product krävs då)
   mode: 'create' | 'edit'
   product?: Product
+  // Kategorierna man kan välja bland
+  categories: Category[]
   onClose: () => void
   onFinished: (result: ActionResult) => void
 }
 
 // Ruta för att skapa eller ändra en artikel (bara Admin)
-export default function ProductFormDialog({ mode, product, onClose, onFinished }: Props) {
+export default function ProductFormDialog({
+  mode,
+  product,
+  categories,
+  onClose,
+  onFinished,
+}: Props) {
   const { signOut } = useAuth()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const isEdit = mode === 'edit'
@@ -27,6 +36,8 @@ export default function ProductFormDialog({ mode, product, onClose, onFinished }
   const [initialQuantity, setInitialQuantity] = useState('0')
   const [minimumStock, setMinimumStock] = useState(String(product?.minimumStock ?? 0))
   const [location, setLocation] = useState(product?.location ?? '')
+  // Vald kategori som text i rullistan ('' = ingen kategori)
+  const [categoryId, setCategoryId] = useState(product?.categoryId != null ? String(product.categoryId) : '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -50,13 +61,16 @@ export default function ProductFormDialog({ mode, product, onClose, onFinished }
       return
     }
 
+    // Tom text = ingen kategori
+    const category = categoryId === '' ? null : Number(categoryId)
+
     setSubmitting(true)
     try {
       if (isEdit && product) {
         // rowVersion visar vilken version vi hämtade, så API:et kan upptäcka om någon annan hunnit ändra
         await updateProduct(
           product.id,
-          { name, description, minimumStock: minimum, location },
+          { name, description, minimumStock: minimum, location, categoryId: category },
           product.rowVersion,
         )
         onFinished({ message: `Sparade ändringarna för ${product.name}.`, isError: false })
@@ -68,6 +82,7 @@ export default function ProductFormDialog({ mode, product, onClose, onFinished }
           initialQuantity: start,
           minimumStock: minimum,
           location,
+          categoryId: category,
         })
         onFinished({ message: `Artikeln ${created.sku} skapades.`, isError: false })
       }
@@ -175,6 +190,18 @@ export default function ProductFormDialog({ mode, product, onClose, onFinished }
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
+        </div>
+
+        <div className="field">
+          <label htmlFor="category">Kategori (valfri)</label>
+          <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">Ingen kategori</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         {error && (

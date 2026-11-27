@@ -20,15 +20,17 @@ public class ProductsController : ControllerBase
         _productService = productService;
     }
 
-    // GET /Products?search=skruv&lowStock=true
+    // GET /Products?search=skruv&lowStock=true&categoryId=2
     [HttpGet]
     [EndpointSummary("Lista artiklar")]
     [EndpointDescription("Returnerar alla artiklar sorterade på namn. Alla inloggade får använda den. " +
                          "Med search filtrerar du på del av namn eller artikelnummer. " +
-                         "Med lowStock=true visas bara artiklar där saldot är under minimisaldot.")]
-    public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetAll(string? search, bool lowStock = false)
+                         "Med lowStock=true visas bara artiklar där saldot är under minimisaldot. " +
+                         "Med categoryId visas bara artiklar i den kategorin. Filtren kan kombineras.")]
+    public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetAll(
+        string? search, bool lowStock = false, int? categoryId = null)
     {
-        return Ok(await _productService.GetAllAsync(search, lowStock));
+        return Ok(await _productService.GetAllAsync(search, lowStock, categoryId));
     }
 
     // GET /Products/5

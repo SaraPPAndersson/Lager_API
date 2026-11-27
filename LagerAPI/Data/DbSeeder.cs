@@ -14,7 +14,65 @@ public static class DbSeeder
 
         await SeedRolesAsync(roleManager);
         await SeedAdminAsync(services, context);
+        await SeedCategoriesAsync(context);
         await SeedProductsAsync(context);
+        await AssignCategoriesAsync(context);
+    }
+
+    // Skapar kategorier om tabellen är tom
+    private static async Task SeedCategoriesAsync(AppDbContext context)
+    {
+        if (await context.Categories.AnyAsync())
+        {
+            return;
+        }
+
+        context.Categories.AddRange(
+            new Category { Name = "Verktyg" },
+            new Category { Name = "Fästmaterial" },
+            new Category { Name = "Målning" },
+            new Category { Name = "Arbetskläder" },
+            new Category { Name = "Belysning" }
+        );
+
+        // Ett SaveChanges = en transaktion: alla kategorier sparas eller ingen (rollback vid fel)
+        await context.SaveChangesAsync();
+    }
+
+    // Sätter kategori på testartiklarna som saknar kategori (även de som redan fanns i databasen).
+    // Artiklar som redan har en kategori lämnas som de är.
+    private static async Task AssignCategoriesAsync(AppDbContext context)
+    {
+        var categoryBySku = new Dictionary<string, string>
+        {
+            ["SKR-001"] = "Fästmaterial",
+            ["SPI-002"] = "Fästmaterial",
+            ["HAM-003"] = "Verktyg",
+            ["BOR-004"] = "Verktyg",
+            ["MAL-005"] = "Målning",
+            ["PEN-006"] = "Målning",
+            ["HAN-007"] = "Arbetskläder",
+            ["LAM-008"] = "Belysning"
+        };
+
+        var categories = await context.Categories.ToDictionaryAsync(c => c.Name);
+        var products = await context.Products
+            .Where(p => p.CategoryId == null && categoryBySku.Keys.Contains(p.Sku))
+            .ToListAsync();
+
+        foreach (var product in products)
+        {
+            if (categories.TryGetValue(categoryBySku[product.Sku], out var category))
+            {
+                product.Category = category;
+            }
+        }
+
+        if (products.Count > 0)
+        {
+            // Ett SaveChanges = en transaktion: alla ändringar sparas eller ingen (rollback vid fel)
+            await context.SaveChangesAsync();
+        }
     }
 
     // Skapar första Admin från user secrets (SeedAdmin:Email och SeedAdmin:Password).

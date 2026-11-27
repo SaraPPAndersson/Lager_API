@@ -15,10 +15,15 @@ public class ProductService : IProductService
         _context = context;
     }
 
-    public async Task<IReadOnlyList<ProductDto>> GetAllAsync(string? search, bool lowStockOnly)
+    public async Task<IReadOnlyList<ProductDto>> GetAllAsync(string? search, bool lowStockOnly, int? categoryId)
     {
         // AsNoTracking: vi bara läser, så EF behöver inte hålla koll på ändringar
         var query = _context.Products.AsNoTracking();
+
+        if (categoryId is not null)
+        {
+            query = query.Where(p => p.CategoryId == categoryId);
+        }
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -31,14 +36,17 @@ public class ProductService : IProductService
             query = query.Where(p => p.Quantity < p.MinimumStock);
         }
 
-        var products = await query.OrderBy(p => p.Name).ToListAsync();
-        return products.Select(ToDto).ToList();
+        // Select skapar DTO:erna direkt i databasfrågan (med kategorinamnet via en JOIN)
+        return await query.OrderBy(p => p.Name).Select(ToDtoExpression).ToListAsync();
     }
 
     public async Task<ProductDto?> GetByIdAsync(int id)
     {
-        var product = await _context.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
-        return product is null ? null : ToDto(product);
+        return await _context.Products
+            .AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(ToDtoExpression)
+            .FirstOrDefaultAsync();
     }
 
     public async Task<ServiceResult<ProductDto>> CreateAsync(CreateProductDto dto, string userId)
@@ -50,6 +58,13 @@ public class ProductService : IProductService
             return ServiceResult<ProductDto>.Conflict($"Artikelnummer {sku} finns redan.");
         }
 
+        // Kategorin måste finnas om den anges
+        var category = await FindCategoryAsync(dto.CategoryId);
+        if (dto.CategoryId is not null && category is null)
+        {
+            return ServiceResult<ProductDto>.Invalid("Kategorin finns inte.");
+        }
+
         var product = new Product
         {
             Sku = sku,
@@ -57,7 +72,8 @@ public class ProductService : IProductService
             Description = dto.Description,
             Quantity = dto.InitialQuantity,
             MinimumStock = dto.MinimumStock,
-            Location = dto.Location
+            Location = dto.Location,
+            Category = category
         };
 
         // Historikrad som visar att artikeln lades upp med ett startsaldo
@@ -91,10 +107,17 @@ public class ProductService : IProductService
 
     public async Task<ServiceResult<ProductDto>> UpdateAsync(int id, UpdateProductDto dto)
     {
-        var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == id);
+        var product = await _context.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id);
         if (product is null)
         {
             return ServiceResult<ProductDto>.NotFound("Artikeln finns inte.");
+        }
+
+        // Kategorin måste finnas om den anges
+        var category = await FindCategoryAsync(dto.CategoryId);
+        if (dto.CategoryId is not null && category is null)
+        {
+            return ServiceResult<ProductDto>.Invalid("Kategorin finns inte.");
         }
 
         // Berättar för EF vilken version klienten utgick från. Är databasens version en annan
@@ -105,6 +128,7 @@ public class ProductService : IProductService
         product.Description = dto.Description;
         product.MinimumStock = dto.MinimumStock;
         product.Location = dto.Location;
+        product.Category = category; // null tar bort kategorin
 
         try
         {
@@ -119,6 +143,33 @@ public class ProductService : IProductService
         return ServiceResult<ProductDto>.Ok(ToDto(product));
     }
 
-    // Omvandlar modellen till DTO
+    // Hämtar kategorin med id, eller null om inget id anges eller kategorin saknas
+    private async Task<Category?> FindCategoryAsync(int? categoryId)
+    {
+        return categoryId is null
+            ? null
+            : await _context.Categories.FirstOrDefaultAsync(c => c.Id == categoryId);
+    }
+
+    // Översättning från modell till DTO som EF kan göra direkt i databasfrågan (används vid läsning).
+    // Samma fält som ProductDto.FromModel, som används när vi redan har en inläst artikel (vid skapa/ändra).
+    private static readonly System.Linq.Expressions.Expression<Func<Product, ProductDto>> ToDtoExpression =
+        p => new ProductDto
+        {
+            Id = p.Id,
+            Sku = p.Sku,
+            Name = p.Name,
+            Description = p.Description,
+            Quantity = p.Quantity,
+            MinimumStock = p.MinimumStock,
+            Location = p.Location,
+            CategoryId = p.CategoryId,
+            CategoryName = p.Category != null ? p.Category.Name : null,
+            CreatedAt = p.CreatedAt,
+            IsLowStock = p.Quantity < p.MinimumStock,
+            RowVersion = p.RowVersion
+        };
+
+    // Omvandlar en inläst artikel till DTO
     private static ProductDto ToDto(Product p) => ProductDto.FromModel(p);
 }
