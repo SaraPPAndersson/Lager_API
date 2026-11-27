@@ -1,13 +1,17 @@
 /* Knappar */
 button {
-  padding: 10px 14px;
+  padding: 11px 18px;
   font: inherit;
   font-weight: 600;
   color: #fff;
   background: var(--accent);
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 button:disabled {
@@ -15,11 +19,15 @@ button:disabled {
   cursor: wait;
 }
 
-/* Sekundär knapp, till exempel Logga ut */
+/* Sekundär knapp, till exempel Avbryt */
 button.secondary {
   color: var(--text);
-  background: transparent;
-  border: 1px solid var(--border);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--bg);
 }
 
 /* Liten knapp, till exempel i tabellrader */

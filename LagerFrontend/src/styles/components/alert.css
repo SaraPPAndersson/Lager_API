@@ -1,0 +1,9 @@
+/* Felruta, till exempel "Fel e-post eller lösenord." */
+.alert {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--error);
+  background: var(--error-bg);
+  border-radius: 6px;
+}

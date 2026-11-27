@@ -1,27 +1,27 @@
-/* Färger och typsnitt. Ändra här för att byta utseende på hela appen. */
+/* Färger och typsnitt enligt mockupen. Ändra här för att byta utseende på hela appen. */
 :root {
   --bg: #f4f5f7;
-  --card: #fff;
-  --text: #1f2430;
-  --muted: #6b7280;
-  --border: #d9dce3;
-  --accent: #2563eb;
-  --error: #b91c1c;
-  --success: #15803d;
-  font-family: system-ui, sans-serif;
-  color: var(--text);
-}
+  --card: #ffffff;
+  --text: #1a1d23;
+  --muted: #5b6270;
+  --border: #dcdfe4;
+  --border-strong: #c3c8d0;
 
-/* Mörkt läge följer datorns inställning */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161b;
-    --card: #1e2128;
-    --text: #e8eaee;
-    --muted: #9aa1ae;
-    --border: #343944;
-    --accent: #5b8def;
-    --error: #f87171;
-    --success: #4ade80;
-  }
+  --accent: #1f4fc4;
+  --accent-hover: #163b94;
+
+  --error: #9b1c1c;
+  --error-bg: #fdecec;
+  --success: #15803d;
+
+  /* Varning, till exempel TESTMILJÖ-etiketten och lågt saldo */
+  --warn: #b45309;
+  --warn-bg: #fef3e2;
+  --warn-text: #8a3f06;
+
+  /* Mörkt sidhuvud */
+  --dark: #1a1d23;
+
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--text);
 }
