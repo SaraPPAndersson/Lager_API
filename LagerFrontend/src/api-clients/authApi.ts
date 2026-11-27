@@ -1,5 +1,5 @@
 import type { UserInfo } from '../models/user'
-import { ApiError, request } from './client'
+import { ApiError, request, sendJson } from './client'
 
 export async function login(email: string, password: string): Promise<void> {
   const response = await request('/Auth/login', {
@@ -27,4 +27,19 @@ export async function getMe(): Promise<UserInfo | null> {
 
 export async function logout(): Promise<void> {
   await request('/Auth/logout', { method: 'POST' })
+}
+
+// Skapar en ny användare (bara Admin). Lösenordsreglerna kontrolleras av API:et.
+export async function registerUser(
+  email: string,
+  fullName: string,
+  password: string,
+  role: string,
+): Promise<void> {
+  await sendJson<void>(
+    'POST',
+    '/Auth/register',
+    { email: email.trim(), fullName: fullName.trim(), password, role },
+    'Kunde inte skapa användaren.',
+  )
 }

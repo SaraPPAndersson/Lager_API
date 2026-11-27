@@ -19,8 +19,11 @@ export async function readError(response: Response, fallback: string): Promise<s
     }
     if (typeof data.message === 'string') return data.message
     if (data.errors) {
-      const first = Object.values(data.errors).flat()[0]
-      if (typeof first === 'string') return first
+      // errors kan vara en lista (till exempel lösenordsregler) eller ett objekt med listor (valideringsfel)
+      const messages = Object.values(data.errors)
+        .flat()
+        .filter((m): m is string => typeof m === 'string')
+      if (messages.length > 0) return messages.join(' ')
     }
   } catch {
     // Svaret var inte JSON, då används reservtexten
@@ -35,4 +38,32 @@ export async function request(path: string, init?: RequestInit): Promise<Respons
   } catch {
     throw new ApiError(0, 'Kunde inte nå servern. Är API:et startat?')
   }
+}
+
+// Skickar JSON med POST eller PUT. Kastar ApiError med ett läsbart meddelande om något går fel.
+// Svaret kan vara tomt (till exempel 201 utan innehåll), då returneras undefined.
+export async function sendJson<T>(
+  method: 'POST' | 'PUT',
+  path: string,
+  body: unknown,
+  fallback: string,
+): Promise<T> {
+  const response = await request(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+  if (!response.ok) {
+    const message =
+      response.status === 401
+        ? 'Du har blivit utloggad.'
+        : response.status === 403
+          ? 'Du har inte behörighet till det här.'
+          : await readError(response, fallback)
+    throw new ApiError(response.status, message)
+  }
+
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }

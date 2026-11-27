@@ -1,5 +1,5 @@
 import type { Product } from '../models/product'
-import { ApiError, request } from './client'
+import { ApiError, request, sendJson } from './client'
 
 // Hämtar artiklar. search filtrerar på namn/artikelnummer, lowStock visar bara de under minimisaldo.
 export async function getProducts(search: string, lowStock: boolean): Promise<Product[]> {
@@ -16,4 +16,58 @@ export async function getProducts(search: string, lowStock: boolean): Promise<Pr
     throw new ApiError(response.status, message)
   }
   return (await response.json()) as Product[]
+}
+
+// Fälten som anges när en artikel skapas (bara Admin)
+export interface NewProduct {
+  sku: string
+  name: string
+  description: string
+  initialQuantity: number
+  minimumStock: number
+  location: string
+}
+
+// Skapar en artikel med startsaldo. API:et sparar artikeln och en historikrad i en transaktion.
+export function createProduct(data: NewProduct): Promise<Product> {
+  return sendJson<Product>(
+    'POST',
+    '/Products',
+    {
+      ...data,
+      sku: data.sku.trim(),
+      name: data.name.trim(),
+      description: data.description.trim() || null,
+      location: data.location.trim() || null,
+    },
+    'Kunde inte skapa artikeln.',
+  )
+}
+
+// Fälten som kan ändras på en befintlig artikel (saldot ändras inte här)
+export interface ProductChanges {
+  name: string
+  description: string
+  minimumStock: number
+  location: string
+}
+
+// Ändrar en artikel. rowVersion är versionen vi hämtade, och är den gammal svarar API:et 409.
+export function updateProduct(
+  id: number,
+  changes: ProductChanges,
+  rowVersion: string,
+): Promise<Product> {
+  return sendJson<Product>(
+    'PUT',
+    `/Products/${id}`,
+    {
+      ...changes,
+      name: changes.name.trim(),
+      description: changes.description.trim() || null,
+      location: changes.location.trim() || null,
+      rowVersion,
+    },
+    'Kunde inte spara ändringarna.',
+  )
 }
