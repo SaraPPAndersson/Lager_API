@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
+import { createCategory } from '../api-clients/categoryApi'
 import { ApiError } from '../api-clients/client'
 import { createProduct, updateProduct } from '../api-clients/productApi'
 import { useAuth } from '../auth/useAuth'
@@ -13,15 +14,21 @@ interface Props {
   product?: Product
   // Kategorierna man kan välja bland
   categories: Category[]
+  // Anropas när Admin har skapat en ny kategori, så att sidan kan lägga till den i alla rullistor direkt
+  onCategoryCreated: (category: Category) => void
   onClose: () => void
   onFinished: (result: ActionResult) => void
 }
+
+// Särskilt värde i rullistan som betyder "skapa en ny kategori"
+const NEW_CATEGORY = '__new__'
 
 // Ruta för att skapa eller ändra en artikel (bara Admin)
 export default function ProductFormDialog({
   mode,
   product,
   categories,
+  onCategoryCreated,
   onClose,
   onFinished,
 }: Props) {
@@ -41,10 +48,43 @@ export default function ProductFormDialog({
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
+  // Skapa ny kategori direkt i formuläret
+  const [addingCategory, setAddingCategory] = useState(false)
+  const [newCategoryName, setNewCategoryName] = useState('')
+  const [categoryError, setCategoryError] = useState<string | null>(null)
+  const [categoryBusy, setCategoryBusy] = useState(false)
+
   // Öppnar rutan som en modal när den visas
   useEffect(() => {
     dialogRef.current?.showModal()
   }, [])
+
+  // Skapar kategorin, lägger till den i rullistorna direkt och väljer den för artikeln
+  async function handleAddCategory() {
+    setCategoryError(null)
+    if (!newCategoryName.trim()) {
+      setCategoryError('Skriv ett namn på kategorin.')
+      return
+    }
+
+    setCategoryBusy(true)
+    try {
+      const created = await createCategory(newCategoryName)
+      onCategoryCreated(created)
+      setCategoryId(String(created.id))
+      setAddingCategory(false)
+      setNewCategoryName('')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        void signOut()
+        return
+      }
+      // Till exempel 409 om kategorin redan finns
+      setCategoryError(err instanceof ApiError ? err.message : 'Något gick fel. Försök igen.')
+    } finally {
+      setCategoryBusy(false)
+    }
+  }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -194,14 +234,68 @@ export default function ProductFormDialog({
 
         <div className="field">
           <label htmlFor="category">Kategori (valfri)</label>
-          <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <select
+            id="category"
+            value={addingCategory ? NEW_CATEGORY : categoryId}
+            onChange={(e) => {
+              setCategoryError(null)
+              if (e.target.value === NEW_CATEGORY) {
+                setAddingCategory(true)
+              } else {
+                setAddingCategory(false)
+                setCategoryId(e.target.value)
+              }
+            }}
+          >
             <option value="">Ingen kategori</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
+            <option value={NEW_CATEGORY}>+ Ny kategori…</option>
           </select>
+
+          {addingCategory && (
+            <div className="inline-add">
+              <input
+                type="text"
+                aria-label="Namn på ny kategori"
+                placeholder="Namn på ny kategori"
+                maxLength={100}
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                // Enter lägger till kategorin i stället för att spara hela artikeln
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleAddCategory()
+                  }
+                }}
+                autoFocus
+              />
+              <button type="button" onClick={() => void handleAddCategory()} disabled={categoryBusy}>
+                {categoryBusy ? 'Lägger till...' : 'Lägg till'}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setAddingCategory(false)
+                  setNewCategoryName('')
+                  setCategoryError(null)
+                }}
+              >
+                Avbryt
+              </button>
+            </div>
+          )}
+
+          {categoryError && (
+            <p className="error" role="alert">
+              {categoryError}
+            </p>
+          )}
         </div>
 
         {error && (

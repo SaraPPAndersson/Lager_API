@@ -57,6 +57,16 @@ GET {{LagerAPI_HostAddress}}/Categories
 
 ###
 
+### Skapa kategori (bara Admin). Finns namnet redan får du 409.
+POST {{LagerAPI_HostAddress}}/Categories
+Content-Type: application/json
+
+{
+  "name": "Trädgård"
+}
+
+###
+
 ### Bara artiklar i en kategori (kan kombineras med search och lowStock)
 GET {{LagerAPI_HostAddress}}/Products?categoryId=1
 

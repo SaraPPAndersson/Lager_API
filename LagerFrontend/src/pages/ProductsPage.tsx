@@ -52,6 +52,13 @@ export default function ProductsPage() {
     setReloadKey((key) => key + 1)
   }
 
+  // En ny kategori läggs till i listan direkt (sorterad på namn), så att den syns i både filtret och formuläret
+  function handleCategoryCreated(category: Category) {
+    setCategories((current) =>
+      [...current, category].sort((a, b) => a.name.localeCompare(b.name, 'sv')),
+    )
+  }
+
   // Hämtar kategorierna en gång när sidan visas (till filtret och artikelformuläret).
   // Misslyckas det visas bara inget kategorifilter, resten av sidan fungerar ändå.
   useEffect(() => {
@@ -237,6 +244,7 @@ export default function ProductsPage() {
           mode={productForm.mode}
           product={productForm.product}
           categories={categories}
+          onCategoryCreated={handleCategoryCreated}
           onClose={() => setProductForm(null)}
           onFinished={handleFinished}
         />

@@ -1,5 +1,5 @@
 import type { Category } from '../models/category'
-import { ApiError, request } from './client'
+import { ApiError, request, sendJson } from './client'
 
 // Hämtar alla kategorier, sorterade på namn
 export async function getCategories(): Promise<Category[]> {
@@ -11,4 +11,9 @@ export async function getCategories(): Promise<Category[]> {
     throw new ApiError(response.status, message)
   }
   return (await response.json()) as Category[]
+}
+
+// Skapar en ny kategori (bara Admin). API:et svarar 409 om namnet redan finns.
+export function createCategory(name: string): Promise<Category> {
+  return sendJson<Category>('POST', '/Categories', { name: name.trim() }, 'Kunde inte skapa kategorin.')
 }
