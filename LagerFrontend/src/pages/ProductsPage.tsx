@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '../api-clients/client'
 import { getProducts } from '../api-clients/productApi'
 import { useAuth } from '../auth/useAuth'
+import StockDialog from '../components/StockDialog'
+import type { StockMode, StockResult } from '../components/StockDialog'
 import type { Product } from '../models/product'
 
 export default function ProductsPage() {
@@ -11,6 +13,24 @@ export default function ProductsPage() {
   const [lowStock, setLowStock] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Vilken ruta (ta ut / ta emot) som är öppen, och för vilken artikel
+  const [dialog, setDialog] = useState<{ mode: StockMode; product: Product } | null>(null)
+  // Meddelande efter en lyckad (eller misslyckad) åtgärd
+  const [notice, setNotice] = useState<StockResult | null>(null)
+  // Höjs för att hämta om listan efter en ändring
+  const [reloadKey, setReloadKey] = useState(0)
+
+  function openDialog(mode: StockMode, product: Product) {
+    setNotice(null)
+    setDialog({ mode, product })
+  }
+
+  function handleFinished(result: StockResult) {
+    setDialog(null)
+    setNotice(result)
+    setReloadKey((key) => key + 1)
+  }
 
   // Hämtar om listan när sökning eller filter ändras. Väntar 300 ms så vi inte anropar API:et för varje tangent.
   useEffect(() => {
@@ -43,7 +63,7 @@ export default function ProductsPage() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [search, lowStock, signOut])
+  }, [search, lowStock, reloadKey, signOut])
 
   return (
     <section>
@@ -65,6 +85,12 @@ export default function ProductsPage() {
           Bara lågt saldo
         </label>
       </div>
+
+      {notice && (
+        <p className={notice.isError ? 'notice notice-error' : 'notice'} role="status">
+          {notice.message}
+        </p>
+      )}
 
       {error && (
         <p className="error" role="alert">
@@ -88,6 +114,7 @@ export default function ProductsPage() {
                 <th className="num">Saldo</th>
                 <th className="num">Minimum</th>
                 <th>Plats</th>
+                <th>Åtgärder</th>
               </tr>
             </thead>
             <tbody>
@@ -101,11 +128,37 @@ export default function ProductsPage() {
                   <td className="num">{p.quantity}</td>
                   <td className="num">{p.minimumStock}</td>
                   <td>{p.location ?? '–'}</td>
+                  <td>
+                    <div className="row-actions">
+                      <button
+                        className="small secondary"
+                        disabled={p.quantity === 0}
+                        title={p.quantity === 0 ? 'Saldot är 0' : undefined}
+                        onClick={() => openDialog('withdraw', p)}
+                      >
+                        Ta ut
+                      </button>
+                      <button className="small" onClick={() => openDialog('delivery', p)}>
+                        Ta emot
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* key gör att rutan startar om (tomma fält) varje gång den öppnas */}
+      {dialog && (
+        <StockDialog
+          key={`${dialog.mode}-${dialog.product.id}`}
+          mode={dialog.mode}
+          product={dialog.product}
+          onClose={() => setDialog(null)}
+          onFinished={handleFinished}
+        />
       )}
     </section>
   )

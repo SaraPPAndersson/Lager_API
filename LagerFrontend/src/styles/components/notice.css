@@ -1,0 +1,13 @@
+/* Meddelande efter en åtgärd, till exempel "Tog ut 3 st av Hammare" */
+.notice {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+
+.notice-error {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  border-color: var(--error);
+}
