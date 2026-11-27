@@ -1,9 +1,11 @@
-/* Liten etikett, till exempel "Lågt saldo" */
+/* Liten etikett, till exempel "Lågt" bredvid ett saldo */
 .badge {
-  margin-left: 8px;
+  display: inline-block;
+  margin-right: 8px;
   padding: 2px 8px;
-  font-size: 0.75rem;
-  color: var(--error);
-  border: 1px solid var(--error);
-  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-radius: 4px;
 }

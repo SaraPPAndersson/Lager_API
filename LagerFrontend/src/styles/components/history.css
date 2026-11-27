@@ -27,3 +27,9 @@ dialog.wide {
 .minus {
   color: var(--error);
 }
+
+/* Tabellen i historikrutan får en egen ram, eftersom rutan inte har någon */
+.dialog-form .table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
