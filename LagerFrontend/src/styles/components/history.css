@@ -1,0 +1,29 @@
+/* Historikrutan: bredare ruta, datumfilter och färgade ändringar */
+dialog.wide {
+  width: min(860px, 94vw);
+}
+
+.filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.small-text {
+  font-size: 0.8rem;
+}
+
+/* Tabellen scrollar i rutan när historiken är lång */
+.table-wrap.scroll {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.plus {
+  color: var(--success);
+}
+
+.minus {
+  color: var(--error);
+}
