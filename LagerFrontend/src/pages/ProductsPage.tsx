@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '../api-clients/client'
 import { getProducts } from '../api-clients/productApi'
 import { useAuth } from '../auth/useAuth'
+import HistoryDialog from '../components/HistoryDialog'
 import StockDialog from '../components/StockDialog'
 import type { StockMode, StockResult } from '../components/StockDialog'
 import type { Product } from '../models/product'
@@ -16,6 +17,8 @@ export default function ProductsPage() {
 
   // Vilken ruta (ta ut / ta emot) som är öppen, och för vilken artikel
   const [dialog, setDialog] = useState<{ mode: StockMode; product: Product } | null>(null)
+  // Artikeln vars historik visas just nu
+  const [historyProduct, setHistoryProduct] = useState<Product | null>(null)
   // Meddelande efter en lyckad (eller misslyckad) åtgärd
   const [notice, setNotice] = useState<StockResult | null>(null)
   // Höjs för att hämta om listan efter en ändring
@@ -141,6 +144,15 @@ export default function ProductsPage() {
                       <button className="small" onClick={() => openDialog('delivery', p)}>
                         Ta emot
                       </button>
+                      <button
+                        className="small secondary"
+                        onClick={() => {
+                          setNotice(null)
+                          setHistoryProduct(p)
+                        }}
+                      >
+                        Historik
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -158,6 +170,14 @@ export default function ProductsPage() {
           product={dialog.product}
           onClose={() => setDialog(null)}
           onFinished={handleFinished}
+        />
+      )}
+
+      {historyProduct && (
+        <HistoryDialog
+          key={historyProduct.id}
+          product={historyProduct}
+          onClose={() => setHistoryProduct(null)}
         />
       )}
     </section>
