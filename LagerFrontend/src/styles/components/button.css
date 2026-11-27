@@ -21,3 +21,14 @@ button.secondary {
   background: transparent;
   border: 1px solid var(--border);
 }
+
+/* Liten knapp, till exempel i tabellrader */
+button.small {
+  padding: 5px 10px;
+  font-size: 0.85rem;
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+}
