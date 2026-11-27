@@ -1,34 +1,46 @@
-/* Tabeller */
+/* Tabeller (enligt mockupen). Scrollar i sidled i sin ruta om det inte finns plats. */
 .table-wrap {
   overflow-x: auto;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
 }
 
 table {
   width: 100%;
+  min-width: 720px;
   border-collapse: collapse;
 }
 
-th,
-td {
-  padding: 10px 14px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-tbody tr:last-child td {
-  border-bottom: 0;
+thead tr {
+  background: #f7f8fa;
 }
 
 th {
-  font-size: 0.8rem;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
+  text-align: left;
 }
 
-/* Högerställda siffror */
+td {
+  padding: 12px 16px;
+  text-align: left;
+  border-top: 1px solid #eceef1;
+}
+
+/* Högerställda kolumner, till exempel siffror */
 .num {
   text-align: right;
+}
+
+.mono {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+}
+
+.strong {
+  font-weight: 500;
+}
+
+.muted-cell {
+  color: var(--muted);
 }

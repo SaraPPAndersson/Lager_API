@@ -1,22 +1,29 @@
 import { useEffect, useState } from 'react'
 import { getCategories } from '../api-clients/categoryApi'
 import { ApiError } from '../api-clients/client'
+import { getDeliveries } from '../api-clients/deliveryApi'
 import { getProducts } from '../api-clients/productApi'
 import { useAuth } from '../auth/useAuth'
 import HistoryDialog from '../components/HistoryDialog'
 import ProductFormDialog from '../components/ProductFormDialog'
+import RegisterStockCard from '../components/RegisterStockCard'
+import StatCard from '../components/StatCard'
 import StockDialog from '../components/StockDialog'
-import type { StockMode } from '../components/StockDialog'
 import type { ActionResult } from '../models/actionResult'
 import type { Category } from '../models/category'
 import type { Product } from '../models/product'
+import { isToday } from '../utils/formatDate'
 
 export default function ProductsPage() {
   const { user, signOut } = useAuth()
   // Bara Admin ser knapparna för att skapa/ändra artiklar och justera saldo
   const isAdmin = user?.roles.includes('Admin') ?? false
 
+  // Artiklarna i tabellen (efter sök och filter) och alla artiklar (till statistiken och leveranskortet)
   const [products, setProducts] = useState<Product[]>([])
+  const [allProducts, setAllProducts] = useState<Product[]>([])
+  // Antal inleveranser idag (null = kunde inte hämtas, då visas inget kort)
+  const [deliveriesToday, setDeliveriesToday] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [lowStock, setLowStock] = useState(false)
   // Vald kategori i filtret som text ('' = alla kategorier)
@@ -25,28 +32,23 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Vilken ruta som är öppen: ta ut / ta emot / justera, artikelformulär eller historik
-  const [dialog, setDialog] = useState<{ mode: StockMode; product: Product } | null>(null)
+  // Vilken ruta som är öppen: justera saldo, artikelformulär eller historik
+  const [adjustProduct, setAdjustProduct] = useState<Product | null>(null)
   const [productForm, setProductForm] = useState<{ mode: 'create' | 'edit'; product?: Product } | null>(null)
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null)
   // Meddelande efter en lyckad (eller misslyckad) åtgärd
   const [notice, setNotice] = useState<ActionResult | null>(null)
-  // Höjs för att hämta om listan efter en ändring
+  // Höjs för att hämta om listorna efter en ändring
   const [reloadKey, setReloadKey] = useState(0)
-
-  function openDialog(mode: StockMode, product: Product) {
-    setNotice(null)
-    setDialog({ mode, product })
-  }
 
   function openProductForm(mode: 'create' | 'edit', product?: Product) {
     setNotice(null)
     setProductForm({ mode, product })
   }
 
-  // Efter en åtgärd: stäng rutorna, visa meddelandet och hämta om listan
+  // Efter en åtgärd i en ruta: stäng rutorna, visa meddelandet och hämta om listorna
   function handleFinished(result: ActionResult) {
-    setDialog(null)
+    setAdjustProduct(null)
     setProductForm(null)
     setNotice(result)
     setReloadKey((key) => key + 1)
@@ -67,7 +69,17 @@ export default function ProductsPage() {
       .catch(() => setCategories([]))
   }, [])
 
-  // Hämtar om listan när sökning eller filter ändras. Väntar 300 ms så vi inte anropar API:et för varje tangent.
+  // Hämtar alla artiklar och leveranser till statistikkorten och leveranskortet, och efter varje ändring
+  useEffect(() => {
+    getProducts('', false, null)
+      .then(setAllProducts)
+      .catch(() => setAllProducts([]))
+    getDeliveries()
+      .then((deliveries) => setDeliveriesToday(deliveries.filter((d) => isToday(d.deliveredAt)).length))
+      .catch(() => setDeliveriesToday(null))
+  }, [reloadKey])
+
+  // Hämtar om tabellen när sökning eller filter ändras. Väntar 300 ms så vi inte anropar API:et för varje tangent.
   useEffect(() => {
     let cancelled = false
 
@@ -100,40 +112,19 @@ export default function ProductsPage() {
     }
   }, [search, lowStock, categoryFilter, reloadKey, signOut])
 
-  return (
-    <section>
-      <h2>Artiklar</h2>
+  const lowCount = allProducts.filter((p) => p.isLowStock).length
 
-      <div className="toolbar">
-        <input
-          type="search"
-          placeholder="Sök på namn eller artikelnummer"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {categories.length > 0 && (
-          <select
-            aria-label="Kategori"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            <option value="">Alla kategorier</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={lowStock}
-            onChange={(e) => setLowStock(e.target.checked)}
-          />
-          Bara lågt saldo
-        </label>
-        {isAdmin && <button onClick={() => openProductForm('create')}>Ny artikel</button>}
+  return (
+    <>
+      <div className="page-title">
+        <h1>Artiklar</h1>
+        {isAdmin && <button onClick={() => openProductForm('create')}>+ Ny artikel</button>}
+      </div>
+
+      <div className="stats">
+        <StatCard label="Artiklar totalt" value={allProducts.length} />
+        <StatCard label="Lågt saldo" value={lowCount} warn />
+        {deliveriesToday !== null && <StatCard label="Inleveranser idag" value={deliveriesToday} />}
       </div>
 
       {notice && (
@@ -142,98 +133,127 @@ export default function ProductsPage() {
         </p>
       )}
 
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {loading && <p className="muted">Laddar...</p>}
-
-      {!loading && !error && products.length === 0 && (
-        <p className="muted">Inga artiklar hittades.</p>
-      )}
-
-      {products.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Artikelnr</th>
-                <th>Namn</th>
-                <th>Kategori</th>
-                <th className="num">Saldo</th>
-                <th className="num">Minimum</th>
-                <th>Plats</th>
-                <th>Åtgärder</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((p) => (
-                <tr key={p.id} className={p.isLowStock ? 'low' : undefined}>
-                  <td>{p.sku}</td>
-                  <td>
-                    {p.name}
-                    {p.isLowStock && <span className="badge">Lågt saldo</span>}
-                  </td>
-                  <td>{p.categoryName ?? '–'}</td>
-                  <td className="num">{p.quantity}</td>
-                  <td className="num">{p.minimumStock}</td>
-                  <td>{p.location ?? '–'}</td>
-                  <td>
-                    <div className="row-actions">
-                      <button
-                        className="small secondary"
-                        disabled={p.quantity === 0}
-                        title={p.quantity === 0 ? 'Saldot är 0' : undefined}
-                        onClick={() => openDialog('withdraw', p)}
-                      >
-                        Ta ut
-                      </button>
-                      <button className="small" onClick={() => openDialog('delivery', p)}>
-                        Ta emot
-                      </button>
-                      <button
-                        className="small secondary"
-                        onClick={() => {
-                          setNotice(null)
-                          setHistoryProduct(p)
-                        }}
-                      >
-                        Historik
-                      </button>
-                      {isAdmin && (
-                        <>
-                          <button
-                            className="small secondary"
-                            onClick={() => openDialog('adjust', p)}
-                          >
-                            Justera
-                          </button>
-                          <button
-                            className="small secondary"
-                            onClick={() => openProductForm('edit', p)}
-                          >
-                            Ändra
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="panel">
+        <div className="filters-bar">
+          <label className="grow">
+            Sök artikelnummer eller namn
+            <input
+              type="search"
+              placeholder="t.ex. SKR-001"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          {categories.length > 0 && (
+            <label className="shrink">
+              Kategori
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                <option value="">Alla kategorier</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={lowStock}
+              onChange={(e) => setLowStock(e.target.checked)}
+            />
+            Visa bara lågt saldo
+          </label>
         </div>
-      )}
+
+        {error && (
+          <p className="alert panel-msg" role="alert">
+            {error}
+          </p>
+        )}
+
+        {loading && <p className="muted panel-msg">Laddar...</p>}
+
+        {!loading && !error && products.length === 0 && (
+          <p className="muted panel-msg">Inga artiklar hittades.</p>
+        )}
+
+        {products.length > 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Artikelnr</th>
+                  <th>Namn</th>
+                  <th>Kategori</th>
+                  <th>Lagerplats</th>
+                  <th className="num">Saldo</th>
+                  <th className="num">Åtgärd</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p.id}>
+                    <td className="mono">{p.sku}</td>
+                    <td className="strong">{p.name}</td>
+                    <td className="muted-cell">{p.categoryName ?? '–'}</td>
+                    <td className="muted-cell">{p.location ?? '–'}</td>
+                    <td className="num">
+                      {p.isLowStock && <span className="badge">Lågt</span>}
+                      <strong>{p.quantity}</strong>
+                    </td>
+                    <td className="num">
+                      <div className="row-links">
+                        <button
+                          className="link-btn"
+                          onClick={() => {
+                            setNotice(null)
+                            setHistoryProduct(p)
+                          }}
+                        >
+                          Visa historik
+                        </button>
+                        {isAdmin && (
+                          <>
+                            <button
+                              className="link-btn"
+                              onClick={() => {
+                                setNotice(null)
+                                setAdjustProduct(p)
+                              }}
+                            >
+                              Justera
+                            </button>
+                            <button
+                              className="link-btn"
+                              onClick={() => openProductForm('edit', p)}
+                            >
+                              Ändra
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="bottom-row">
+        <RegisterStockCard products={allProducts} onChanged={() => setReloadKey((key) => key + 1)} />
+      </div>
 
       {/* key gör att rutan startar om (tomma fält) varje gång den öppnas */}
-      {dialog && (
+      {adjustProduct && (
         <StockDialog
-          key={`${dialog.mode}-${dialog.product.id}`}
-          mode={dialog.mode}
-          product={dialog.product}
-          onClose={() => setDialog(null)}
+          key={adjustProduct.id}
+          mode="adjust"
+          product={adjustProduct}
+          onClose={() => setAdjustProduct(null)}
           onFinished={handleFinished}
         />
       )}
@@ -257,6 +277,6 @@ export default function ProductsPage() {
           onClose={() => setHistoryProduct(null)}
         />
       )}
-    </section>
+    </>
   )
 }
