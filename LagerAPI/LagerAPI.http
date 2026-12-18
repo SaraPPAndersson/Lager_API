@@ -25,6 +25,7 @@ POST {{LagerAPI_HostAddress}}/Auth/logout
 ###
 
 ### Skapa ny användare (bara Admin). Roll: "Admin" eller "Lagerpersonal"
+### Exempeluppgifterna nedan är påhittade, bara för lokal testdatabas.
 POST {{LagerAPI_HostAddress}}/Auth/register
 Content-Type: application/json
 

@@ -1,13 +1,16 @@
 # LagerAPI
 
-A warehouse inventory REST API built with ASP.NET Core (.NET 10), EF Core and SQL Server.
+A warehouse inventory REST API built with ASP.NET Core (.NET 10), EF Core and SQL Server, with a React + TypeScript frontend.
 Users log in with cookie-based ASP.NET Core Identity, and there are two roles: **Admin** and **Lagerpersonal** (warehouse staff).
+
+> Practice project made to learn ASP.NET Core, EF Core and React. Not intended for production use, and all data is fictional.
 
 ## Features
 
 - Cookie login/logout with ASP.NET Core Identity (no JWT)
 - Role-based access: `Admin` and `Lagerpersonal`
 - Products (articles) with SKU, minimum stock and storage location
+- Categories: filter products by category, and Admin can create new categories
 - Deliveries, withdrawals and manual stock adjustments
 - Full stock history per product, filterable by date range
 - Every stock change and its history row are saved in one transaction
@@ -64,7 +67,12 @@ Nothing is seeded outside Development.
 
 ## Frontend
 
-The React + TypeScript frontend (Vite) lives in `LagerFrontend/`. It currently has a login page and a product list with search and a low-stock filter.
+The React + TypeScript frontend (Vite) lives in `LagerFrontend/`. It has a login page and a products page with:
+
+- search, a low-stock filter and a category filter
+- stat cards and a card for registering a delivery
+- withdrawing items and viewing the stock history of a product
+- Admin only: create and edit products, adjust stock after a count, and create new users
 
 ```powershell
 cd LagerFrontend
@@ -74,7 +82,7 @@ npm run dev
 
 Start the API first (see above), then open `http://localhost:5173`.
 
-**Dev proxy:** in development the browser only talks to the Vite server. `vite.config.ts` forwards `/Auth`, `/Products` and `/Deliveries` to the API (`https://localhost:7065` by default, change it with the `VITE_API_TARGET` environment variable).
+**Dev proxy:** in development the browser only talks to the Vite server. `vite.config.ts` forwards `/Auth`, `/Products`, `/Deliveries` and `/Categories` to the API (`https://localhost:7065` by default, change it with the `VITE_API_TARGET` environment variable).
 This keeps everything on one origin, which is needed for the login cookie: the cookie is not sent between `http://localhost:5173` and `https://localhost:7065`, because browsers treat different protocols as different sites.
 Restart `npm run dev` after changing `vite.config.ts`.
 
@@ -88,10 +96,12 @@ For a production build, set `VITE_API_URL` to the real API address and add the f
 | POST | `/Auth/logout` | Logged in | Log out |
 | GET | `/Auth/me` | Logged in | Current user and roles |
 | POST | `/Auth/register` | Admin | Create a new user with a role |
-| GET | `/Products` | Logged in | List products (`?search=` and `?lowStock=true`) |
+| GET | `/Products` | Logged in | List products (`?search=`, `?lowStock=true` and `?categoryId=`) |
 | GET | `/Products/{id}` | Logged in | Get one product |
 | POST | `/Products` | Admin | Create a product |
 | PUT | `/Products/{id}` | Admin | Update a product (needs `rowVersion`) |
+| GET | `/Categories` | Logged in | List categories |
+| POST | `/Categories` | Admin | Create a category |
 | GET | `/Deliveries` | Logged in | List deliveries (`?productId=`) |
 | GET | `/Deliveries/{id}` | Logged in | Get one delivery |
 | POST | `/Deliveries` | Logged in | Receive a delivery (stock goes up) |
@@ -116,12 +126,13 @@ LagerAPI/
   Controllers/   HTTP endpoints
   Services/      Business logic (with Interfaces/)
   Data/          AppDbContext, migrations and seeding
-  Models/        Product, Delivery, HistoryEntry, AppUser
+  Models/        Product, Category, Delivery, HistoryEntry, AppUser
   DTOs/          Request and response objects
 
 LagerFrontend/src/
   api-clients/   Calls to the backend
   auth/          Login state (AuthProvider and useAuth)
+  components/    Reusable parts (app shell, dialogs, stat cards)
   models/        TypeScript types for the data
   pages/         Whole pages (login, products)
   styles/        CSS split into base, components, layout and pages
